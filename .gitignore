@@ -1,0 +1,6 @@
+# Node (only used for the offline self-tests; sites themselves have zero deps)
+node_modules/
+package-lock.json
+
+# Temporary screenshot captures
+.tmp-*.png

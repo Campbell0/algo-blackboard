@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>看懂快速排序 · 交互式算法课</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ============ 设计变量：黑板 + 讲义纸 双材质（与 KMP 课同系列） ============ */
+:root {
+  --paper: #F5F4EE;
+  --paper-2: #EDECE3;
+  --ink: #26302A;
+  --ink-dim: #5C675E;
+  --line: #D9D7CC;
+
+  --board: #243830;
+  --board-deep: #1B2B24;
+  --board-edge: #2F4A3D;
+
+  --chalk: #EDF2EA;
+  --chalk-dim: #9FB4A6;
+  --cy: #F5CB5C;   /* 黄粉笔：j 指针 / 当前强调 */
+  --cp: #F49BA4;   /* 粉粉笔：大于区 / 警示 */
+  --cb: #92C7E8;   /* 蓝粉笔：i 指针 / 递归区间 */
+  --cg: #A3E0A6;   /* 绿粉笔：小于等于区 */
+  --co: #E8A46B;   /* 橙粉笔：基准 pivot */
+  --cgold: #FFD97A;/* 金：已归位 */
+  --code: #D7E4D8; /* 代码正文：粉笔白偏绿（深底上可读） */
+
+  --font-hand: "LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+
+  --tw: 36px;      /* 磁贴宽（两位数） */
+  --gap: 6px;
+  --step: 42px;    /* tw + gap */
+}
+@media (max-width: 560px) {
+  :root { --tw: 30px; --gap: 4px; --step: 34px; }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+body {
+  font-family: var(--font-body);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.75;
+  font-size: 16px;
+}
+::selection { background: var(--cy); color: var(--board-deep); }
+
+/* ============ 顶部导航 ============ */
+nav.topbar {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(245,244,238,.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+}
+.topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 10px 24px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.brand {
+  font-family: var(--font-hand); font-size: 19px; font-weight: 700;
+  color: var(--board); display: flex; align-items: center; gap: 8px;
+}
+.brand svg { display: block; }
+.topbar-links { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.topbar-links a {
+  font-size: 13.5px; color: var(--ink-dim); text-decoration: none;
+  padding: 4px 10px; border-radius: 999px; transition: all .2s;
+}
+.topbar-links a:hover { color: var(--board); background: var(--paper-2); }
+.topbar-links a:focus-visible { outline: 2px solid var(--cy); outline-offset: 1px; }
+
+/* ============ 通用版式 ============ */
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+section.lesson { padding: 84px 0 30px; }
+.eyebrow {
+  font-family: var(--font-hand); font-size: 15px; letter-spacing: .12em;
+  color: #A8842B; display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.eyebrow::before { content: ""; width: 30px; height: 2px; background: #A8842B; border-radius: 2px; opacity: .6; }
+h2.lesson-title {
+  font-family: var(--font-hand); font-size: clamp(26px, 3.6vw, 34px);
+  font-weight: 700; line-height: 1.3; margin-bottom: 18px;
+}
+.lesson p.lead { font-size: 17px; color: var(--ink-dim); max-width: 720px; margin-bottom: 14px; }
+.lesson .prose { max-width: 720px; }
+.lesson .prose p { margin: 12px 0; }
+.lesson .prose strong { color: var(--board); font-weight: 700; }
+.lesson .prose code, .paper-note code {
+  font-family: var(--font-mono); font-size: .88em;
+  background: var(--paper-2); border: 1px solid var(--line);
+  border-radius: 4px; padding: 1px 6px; color: #7A4A1F;
+}
+.lesson .prose ul { margin: 10px 0 0 22px; }
+.lesson .prose li { margin: 4px 0; }
+.term-underline { position: relative; white-space: nowrap; }
+.term-underline svg { position: absolute; left: 0; bottom: -6px; width: 100%; height: 8px; }
+
+.paper-note {
+  background: #FBFAF4; border: 1px solid var(--line); border-left: 4px solid var(--cy);
+  border-radius: 8px; padding: 14px 18px; margin: 18px 0; max-width: 720px; font-size: 15px;
+}
+.paper-note b { color: var(--board); }
+
+/* ============ 黑板 ============ */
+.chalkboard {
+  background: var(--board);
+  background-image:
+    radial-gradient(1200px 500px at 20% -10%, rgba(255,255,255,.045), transparent 60%),
+    radial-gradient(900px 420px at 90% 110%, rgba(0,0,0,.22), transparent 55%);
+  border: 1px solid var(--board-edge);
+  border-radius: 14px;
+  box-shadow: inset 0 0 60px rgba(0,0,0,.35), 0 12px 30px -18px rgba(28,43,36,.55);
+  padding: 26px 26px 20px;
+  margin: 26px 0 10px;
+  position: relative;
+  overflow: hidden;
+}
+.chalkboard::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.board-label {
+  font-family: var(--font-hand); color: var(--chalk-dim); font-size: 14px; letter-spacing: .08em;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.board-label::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(159,180,166,.4), transparent); }
+
+/* ============ Hero ============ */
+header.hero { padding: 72px 0 30px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0,1fr); gap: 26px; align-items: stretch; }
+@media (min-width: 920px) { .hero-grid { grid-template-columns: minmax(0,5fr) minmax(0,6fr); } }
+.hero .kicker {
+  font-family: var(--font-hand); color: #A8842B; letter-spacing: .2em; font-size: 15px; margin-bottom: 14px;
+}
+h1.hero-title {
+  font-family: var(--font-hand); font-weight: 700;
+  font-size: clamp(38px, 5.6vw, 58px); line-height: 1.18; color: var(--board);
+}
+h1.hero-title .hl { color: #B58A25; position: relative; display: inline-block; }
+h1.hero-title .hl svg { position: absolute; left: -2%; bottom: -8px; width: 104%; height: 12px; }
+.hero-sub { font-size: 17px; color: var(--ink-dim); margin-top: 16px; max-width: 480px; }
+.hero-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.hero-meta span {
+  font-size: 13px; color: var(--ink-dim); border: 1px solid var(--line);
+  background: #FBFAF4; border-radius: 999px; padding: 3px 12px;
+}
+
+/* ============ 排序舞台 ============ */
+.board-scroll { overflow-x: auto; overflow-y: hidden; padding: 4px 2px 10px; scrollbar-width: thin; scrollbar-color: var(--board-edge) transparent; }
+.board-canvas { width: max-content; min-width: 100%; padding: 30px 6px 14px; position: relative; }
+.tiles-layer { position: relative; height: var(--tw); width: max-content; }
+.tile {
+  position: absolute; top: 0;
+  left: calc(var(--x, 0) * var(--step));
+  width: var(--tw); height: var(--tw);
+  display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 600; font-size: calc(var(--tw) * .42);
+  color: var(--chalk-dim);
+  border: 1.5px solid rgba(159,180,166,.35); border-radius: 8px;
+  background: rgba(255,255,255,.02);
+  transition: left .4s cubic-bezier(.3,.9,.32,1), background .25s, border-color .25s, color .25s, box-shadow .25s;
+  z-index: 2;
+}
+.tile.out     { border-color: rgba(159,180,166,.16); color: rgba(159,180,166,.35); }
+.tile.idle    { border-color: rgba(159,180,166,.30); }
+.tile.lt      { border-color: var(--cg); color: var(--cg); background: rgba(163,224,166,.08); }
+.tile.gt      { border-color: var(--cp); color: var(--cp); background: rgba(244,155,164,.08); }
+.tile.cur     { border-color: var(--cy); color: var(--cy); background: rgba(245,203,92,.10); box-shadow: 0 0 0 3px rgba(245,203,92,.12); }
+.tile.pivot   { border-color: var(--co); color: var(--co); background: rgba(232,164,107,.12); box-shadow: 0 0 0 3px rgba(232,164,107,.14); }
+.tile.placed  { border-color: var(--cgold); color: var(--board-deep); background: var(--cgold); box-shadow: 0 0 16px rgba(255,217,122,.4); }
+
+/* 递归区间背景带 */
+.range-band {
+  position: absolute; top: -7px; height: calc(var(--tw) + 14px);
+  left: calc(var(--lo, 0) * var(--step));
+  width: calc((var(--hi, 0) - var(--lo, 0) + 1) * var(--step) - var(--gap));
+  border: 1.5px dashed rgba(146,199,232,.5); border-radius: 11px;
+  background: rgba(146,199,232,.07);
+  transition: left .4s cubic-bezier(.3,.9,.32,1), width .4s cubic-bezier(.3,.9,.32,1);
+  z-index: 1;
+}
+
+/* 指针 */
+.ptr {
+  position: absolute; font-family: var(--font-mono); font-weight: 600; font-style: italic;
+  font-size: 12px; line-height: 1; padding: 3px 8px; border-radius: 5px;
+  left: calc(var(--p) * var(--step) + var(--tw) / 2);
+  transform: translateX(-50%);
+  transition: left .4s cubic-bezier(.3,.9,.32,1), opacity .25s;
+  white-space: nowrap; z-index: 3;
+}
+.ptr-i { background: var(--cb); color: var(--board-deep); top: -32px; }
+.ptr-i::after {
+  content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--cb);
+}
+.ptr-j { background: var(--cy); color: var(--board-deep); top: calc(100% + 8px); }
+.ptr-j::after {
+  content: ""; position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-bottom-color: var(--cy);
+}
+.ptr.hide { opacity: 0; }
+
+/* 递归树 */
+.tree-layer { position: relative; margin-top: 34px; z-index: 2; }
+.trow { position: relative; height: 30px; }
+.tnode {
+  position: absolute; top: 2px;
+  left: calc(var(--x, 0) * var(--step) + var(--tw) / 2);
+  transform: translateX(-50%);
+  min-width: calc(var(--tw) * .66); height: calc(var(--tw) * .66);
+  padding: 0 6px;
+  display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 600; font-size: 13px;
+  color: var(--cg); border: 1.5px solid rgba(163,224,166,.6);
+  background: rgba(163,224,166,.08); border-radius: 999px;
+  animation: pop .35s cubic-bezier(.3,1.4,.5,1) both;
+}
+@keyframes pop { from { transform: translateX(-50%) scale(0); } to { transform: translateX(-50%) scale(1); } }
+
+/* 图例 */
+.legend { display: flex; gap: 15px; flex-wrap: wrap; margin: 6px 0 4px; }
+.legend span { font-size: 12.5px; color: var(--chalk-dim); display: flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 4px; display: inline-block; border: 1.5px solid; }
+.legend .l-pivot i { border-color: var(--co); } .legend .l-pivot { color: rgba(232,164,107,.9); }
+.legend .l-lt i { border-color: var(--cg); } .legend .l-lt { color: rgba(163,224,166,.85); }
+.legend .l-gt i { border-color: var(--cp); } .legend .l-gt { color: rgba(244,155,164,.85); }
+.legend .l-cur i { border-color: var(--cy); } .legend .l-cur { color: rgba(245,203,92,.85); }
+.legend .l-placed i { border-color: var(--cgold); background: var(--cgold); }
+.legend .l-range i { border-color: rgba(146,199,232,.7); border-style: dashed; background: rgba(146,199,232,.12); }
+
+/* 说明面板 */
+.stage-note {
+  background: var(--board-deep); border: 1px solid var(--board-edge); border-radius: 10px;
+  padding: 12px 16px; margin-top: 16px; min-height: 66px;
+  font-size: 15px; color: var(--chalk); line-height: 1.65;
+}
+.stage-note .k { color: var(--cy); font-family: var(--font-mono); font-size: .92em; }
+.stage-note .kb { color: var(--cb); font-family: var(--font-mono); font-size: .92em; }
+.stage-note .ko { color: var(--co); font-family: var(--font-mono); font-size: .92em; font-weight: 700; }
+.stage-note .ok { color: var(--cg); }
+.stage-note .bad { color: var(--cp); }
+.stage-note .gold { color: var(--cgold); font-weight: 700; }
+.stage-meta {
+  display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 12px; color: var(--chalk-dim); margin-top: 8px;
+}
+
+/* 控制条 */
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.ctl-btn {
+  font-family: var(--font-body); font-size: 14px; cursor: pointer;
+  color: var(--chalk); background: transparent;
+  border: 1.5px solid rgba(159,180,166,.45); border-radius: 8px;
+  padding: 7px 14px; transition: all .18s;
+}
+.ctl-btn:hover { border-color: var(--cy); color: var(--cy); }
+.ctl-btn:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+.ctl-btn.primary { background: var(--cy); border-color: var(--cy); color: var(--board-deep); font-weight: 700; }
+.ctl-btn.primary:hover { background: #FFD97A; color: var(--board-deep); }
+.ctl-btn:disabled { opacity: .35; cursor: not-allowed; }
+.speed-box { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--chalk-dim); margin-left: 4px; }
+.speed-box input[type="range"] { accent-color: var(--cy); width: 110px; }
+.progress { height: 4px; background: var(--board-deep); border-radius: 4px; margin-top: 14px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--cy); border-radius: 4px; width: 0%; transition: width .3s; }
+
+/* 预设 & 输入 */
+.preset-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+.preset-row .lbl { font-size: 13px; color: var(--chalk-dim); }
+.chip {
+  font-family: var(--font-mono); font-size: 12.5px; cursor: pointer;
+  color: var(--chalk-dim); background: transparent;
+  border: 1px dashed rgba(159,180,166,.4); border-radius: 999px; padding: 4px 12px;
+  transition: all .18s;
+}
+.chip:hover, .chip.on { color: var(--cy); border-color: var(--cy); border-style: solid; }
+.chip:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+.io-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; align-items: flex-end; }
+.io-field label { display: block; font-size: 12px; color: var(--chalk-dim); margin-bottom: 4px; letter-spacing: .05em; }
+.io-field input {
+  font-family: var(--font-mono); font-size: 14px; color: var(--chalk);
+  background: var(--board-deep); border: 1.5px solid rgba(159,180,166,.35);
+  border-radius: 8px; padding: 7px 10px; width: 340px; max-width: 100%;
+  transition: border-color .2s;
+}
+.io-field input:focus { outline: none; border-color: var(--cy); }
+
+/* ============ Lomuto 不变量色带（纸面） ============ */
+.inv-bar { display: flex; max-width: 720px; margin: 18px 0 6px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+.inv-seg { flex: 1; padding: 12px 8px 10px; text-align: center; font-size: 14px; font-weight: 500; position: relative; }
+.inv-seg i { display: block; font-style: normal; font-family: var(--font-mono); font-size: 12px; opacity: .75; margin-top: 2px; font-weight: 400; }
+.inv-seg.s-lt { background: #E8F5E7; color: #1F6B2C; }
+.inv-seg.s-gt { background: #FDEBEC; color: #A6394A; }
+.inv-seg.s-un { background: #EFEFEB; color: #6B6F68; }
+.inv-seg.s-pv { background: #FBEBDD; color: #96521C; }
+.inv-caption { font-size: 13px; color: var(--ink-dim); max-width: 720px; }
+
+/* ============ 复杂度 ============ */
+.compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 22px 0; }
+.compare-card {
+  border-radius: 12px; padding: 20px 22px; border: 1px solid var(--line); background: #FBFAF4;
+}
+.compare-card.kmp { background: var(--board); border-color: var(--board-edge); color: var(--chalk); }
+.compare-card .big { font-family: var(--font-mono); font-size: 34px; font-weight: 700; line-height: 1.2; }
+.compare-card .big small { font-size: 15px; font-weight: 400; }
+.compare-card .cap { font-size: 13.5px; color: var(--ink-dim); margin-top: 4px; }
+.compare-card.kmp .big { color: var(--cg); }
+.compare-card.kmp .cap { color: var(--chalk-dim); }
+.tree-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 720px) { .tree-duo { grid-template-columns: 1fr; } }
+.tree-duo figure { margin: 0; text-align: center; }
+.tree-duo figcaption { font-size: 13px; color: var(--chalk-dim); margin-top: 8px; font-family: var(--font-hand); }
+.tree-duo svg { width: 100%; max-width: 380px; height: auto; }
+
+/* ============ 代码区 ============ */
+.code-tabs { display: flex; gap: 6px; margin-bottom: 0; position: relative; z-index: 2; }
+.code-tab {
+  font-family: var(--font-mono); font-size: 13px; cursor: pointer;
+  color: var(--chalk-dim); background: var(--board-deep);
+  border: 1px solid var(--board-edge); border-bottom: none;
+  border-radius: 8px 8px 0 0; padding: 7px 16px 6px;
+}
+.code-tab.on { color: var(--cy); background: var(--board); }
+.code-tab:focus-visible { outline: 2px solid var(--cy); outline-offset: 2px; }
+.code-body {
+  background: var(--board-deep); border: 1px solid var(--board-edge); border-radius: 0 10px 10px 10px;
+  padding: 16px 8px; overflow-x: auto;
+}
+.code-pane { display: none; font-family: var(--font-mono); font-size: 14px; line-height: 1.7; min-width: max-content; color: var(--code); }
+.code-pane.on { display: block; }
+.cl { display: flex; white-space: pre; border-radius: 4px; border-left: 3px solid transparent; padding: 0 10px 0 0; }
+.cl .ln { width: 34px; flex: none; text-align: right; padding-right: 12px; color: rgba(159,180,166,.5); user-select: none; }
+.cl.on { background: rgba(245,203,92,.10); border-left-color: var(--cy); }
+.cl.on .ln { color: var(--cy); }
+.kw { color: #F49BA4; }
+.str { color: #A3E0A6; }
+.cmt { color: #93AB97; font-style: italic; }
+.num { color: #92C7E8; }
+
+/* ============ 页脚 ============ */
+footer { padding: 60px 0 70px; text-align: center; color: var(--ink-dim); font-size: 13.5px; }
+footer .hand { font-family: var(--font-hand); font-size: 16px; color: var(--board); }
+.chalkline-sep { display: block; margin: 30px auto 0; }
+
+#toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px);
+  background: var(--board); color: var(--chalk); border: 1px solid var(--board-edge);
+  border-radius: 10px; padding: 10px 20px; font-size: 14px; opacity: 0; pointer-events: none;
+  transition: all .3s; z-index: 99; box-shadow: 0 10px 30px -10px rgba(0,0,0,.4);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect x="2" y="12" width="4" height="8" rx="1" stroke="#243830" stroke-width="2"/>
+        <rect x="9" y="7" width="4" height="13" rx="1" stroke="#243830" stroke-width="2"/>
+        <rect x="16" y="3" width="4" height="17" rx="1" stroke="#A8842B" stroke-width="2"/>
+      </svg>
+      看懂快速排序
+    </div>
+    <div class="topbar-links">
+      <a href="../index.html">← 目录</a>
+      <a href="#l1">问题</a>
+      <a href="#l2">partition</a>
+      <a href="#l3">递归全景</a>
+      <a href="#l4">复杂度</a>
+      <a href="#l5">代码</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap">
+  <div class="hero-grid">
+    <div>
+      <div class="kicker">交互式算法课 · 排序 · 分治</div>
+      <h1 class="hero-title">分而治之，
+        <span class="hl">各归其位
+          <svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C 30 2, 60 9, 88 5 S 114 4, 118 6" fill="none" stroke="#F5CB5C" stroke-width="3" stroke-linecap="round"/></svg>
+        </span>
+      </h1>
+      <p class="hero-sub">快速排序的全部秘密只有一句话：<strong>每一趟分区，都有一个元素永远落回它的最终位置。</strong>这节课把它拆成四块黑板，每一步都能亲手单步执行。</p>
+      <div class="hero-meta">
+        <span>课前准备：会写递归即可</span>
+        <span>≈ 20 分钟</span>
+        <span>配套：LeetCode 912</span>
+      </div>
+    </div>
+    <div class="chalkboard" aria-label="快速排序自动演示">
+      <div class="board-label">黑板 · 自动演示（右侧舞台可交互）</div>
+      <div id="heroStage"></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ 课时 1 ============ -->
+  <section class="lesson" id="l1">
+    <div class="eyebrow">课时 01 · 问题</div>
+    <h2 class="lesson-title">排序，以及"分治"这条路</h2>
+    <div class="prose">
+      <p>排序问题：把一个无序数组变成有序的。人类最直觉的做法是"选择排序"——每轮从剩余元素里挑最小的放到前面，但要 O(n²) 次比较。</p>
+      <p>快速排序换了一种思路。想象整理一排高矮不一的书：随便抽出一本当<b>标准</b>，比它矮的全堆左边、高的全堆右边——这本书的位置就<strong>永远定了</strong>。然后对左右两堆如法炮制，直到每堆只剩一本书。</p>
+      <p>这就是<b>分治</b>：把大问题拆成性质相同的小问题。它和归并排序是"镜像兄弟"：</p>
+      <ul>
+        <li><b>归并</b>：先递归拆两半，<b>最后</b>才合并（重心在后）</li>
+        <li><b>快排</b>：先把基准归位，<b>然后</b>才递归两半（重心在前，且分完不用合并）</li>
+      </ul>
+    </div>
+    <div class="paper-note"><b>快排的心脏是分区（partition）</b>：给定区间和选好的基准，一趟扫描让"左边 ≤ 基准 ≤ 右边"，并把基准放到它最终的位置上。下一课我们把它拆开看。</div>
+  </section>
+
+  <!-- ============ 课时 2 ============ -->
+  <section class="lesson" id="l2">
+    <div class="eyebrow">课时 02 · 核心</div>
+    <h2 class="lesson-title">partition：一趟扫描，<span class="term-underline">基准归位<svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><path d="M2 5 C 25 2, 50 7, 75 4 S 95 4, 98 5" fill="none" stroke="#A8842B" stroke-width="2.4" stroke-linecap="round"/></svg></span></h2>
+    <div class="prose">
+      <p>本课采用最好讲的 <b>Lomuto 分区</b>：取区间<b>最右</b>的元素当基准。两个指针从左边出发——<span style="color:#3D7CA8;font-weight:700">i</span> 是"≤ 基准区"的右边界，<span style="color:#B58A25;font-weight:700">j</span> 是扫描指针。扫描中数组始终维持这条不变量：</p>
+    </div>
+    <div class="inv-bar" aria-hidden="true">
+      <div class="inv-seg s-lt">≤ 基准<i>lo … i</i></div>
+      <div class="inv-seg s-gt">&gt; 基准<i>i+1 … j−1</i></div>
+      <div class="inv-seg s-un">未扫描<i>j … hi−1</i></div>
+      <div class="inv-seg s-pv">基准<i>hi</i></div>
+    </div>
+    <p class="inv-caption">j 每前进一步，这个结构就保持一次。扫描结束后，基准与 i+1 位置交换，分区完成。</p>
+    <div class="chalkboard">
+      <div class="board-label">黑板一 · Lomuto 分区动画（橙色 = 基准，蓝色指针 i，黄色指针 j）</div>
+      <div id="partStage"></div>
+      <div class="preset-row" id="partPresets">
+        <span class="lbl">预设：</span>
+        <!-- chips 由 JS 填充 -->
+      </div>
+      <div class="io-row">
+        <div class="io-field"><label>自己的数组（2–12 个数字，0–99，逗号或空格分隔）</label><input id="ioArr" spellcheck="false" autocomplete="off"></div>
+        <button class="ctl-btn primary" id="ioApply">应用并重置</button>
+      </div>
+    </div>
+    <div class="paper-note"><b>看什么？</b>重点盯两件事：① 绿区/粉区怎么随 j 的扫描逐步扩张；② 最后基准与 i+1 的那次交换——交换完，基准脚下的位置就是它排序结束后的位置，再也不会变。</div>
+  </section>
+
+  <!-- ============ 课时 3 ============ -->
+  <section class="lesson" id="l3">
+    <div class="eyebrow">课时 03 · 全景</div>
+    <h2 class="lesson-title">递归：一棵逐渐长大的"归位树"</h2>
+    <div class="prose">
+      <p>分区只完成了一趟。接下来对基准左边、右边的两个区间<b>各递归调用一次</b>自己，直到区间长度 ≤ 1。下面是全景舞台：蓝色虚线框是当前正在处理的区间，下方会长出一棵树——<b>每个节点就是一次基准归位</b>，横坐标与数组对齐。</p>
+      <p>播放时注意：金色的元素一旦归位就不再参与后续任何比较；区间越切越小，树越长越深。</p>
+    </div>
+    <div class="chalkboard">
+      <div class="board-label">黑板二 · 完整快速排序（输入与黑板一同步）</div>
+      <div id="fullStage"></div>
+    </div>
+    <div class="paper-note"><b>每层只花 O(n)</b>：同一深度的所有分区加起来，每个元素至多被比较一次。所以总代价 = O(n × 树的深度)。树有多深，就是下一课的问题。</div>
+  </section>
+
+  <!-- ============ 课时 4 ============ -->
+  <section class="lesson" id="l4">
+    <div class="eyebrow">课时 04 · 复杂度</div>
+    <h2 class="lesson-title">快排到底快不快，取决于基准选得匀不匀</h2>
+    <div class="prose">
+      <p>如果每次基准都恰好落在区间<b>中间</b>，区间对半切，递归深度就是 log₂n，总代价 O(n log n)。但如果每次基准都是最值（比如对<b>已排序数组</b>取最右当基准），区间每次只缩短 1，深度变成 n，总代价退化为 O(n²)。</p>
+    </div>
+    <div class="compare-grid">
+      <div class="compare-card">
+        <div class="big" id="cmpCurrent">—</div>
+        <div class="cap">当前输入 · 完整快排的比较次数</div>
+      </div>
+      <div class="compare-card">
+        <div class="big" id="cmpSorted">—</div>
+        <div class="cap">同一组数 · 先排好序再快排（最坏情况）</div>
+      </div>
+      <div class="compare-card kmp">
+        <div class="big" id="cmpShuffled">—</div>
+        <div class="cap">同一组数 · 随机打乱后（随机化的效果）</div>
+      </div>
+    </div>
+    <div class="chalkboard">
+      <div class="board-label">黑板三 · 两种递归树（深度即层数）</div>
+      <div class="tree-duo">
+        <figure>
+          <svg viewBox="0 0 300 150" aria-label="最坏情况：链状递归树">
+            <g stroke="#F49BA4" stroke-width="1.8" fill="none">
+              <path d="M150 18 L150 44"/><path d="M150 48 L150 74"/><path d="M150 78 L150 104"/><path d="M150 108 L150 134"/>
+            </g>
+            <g fill="#243830" stroke="#F49BA4" stroke-width="1.8">
+              <circle cx="150" cy="14" r="9"/><circle cx="150" cy="44" r="9"/><circle cx="150" cy="74" r="9"/><circle cx="150" cy="104" r="9"/><circle cx="150" cy="134" r="9"/>
+            </g>
+            <text x="176" y="80" fill="#F49BA4" font-size="12" font-family="LXGW WenKai, serif">深度 ≈ n</text>
+          </svg>
+          <figcaption>最坏：每次只切掉一个元素（链）</figcaption>
+        </figure>
+        <figure>
+          <svg viewBox="0 0 300 150" aria-label="理想情况：平衡递归树">
+            <g stroke="#A3E0A6" stroke-width="1.8" fill="none">
+              <path d="M150 26 L75 58"/><path d="M150 26 L225 58"/>
+              <path d="M75 64 L38 96"/><path d="M75 64 L112 96"/>
+              <path d="M225 64 L188 96"/><path d="M225 64 L262 96"/>
+            </g>
+            <g fill="#243830" stroke="#A3E0A6" stroke-width="1.8">
+              <circle cx="150" cy="20" r="10"/><circle cx="75" cy="62" r="9"/><circle cx="225" cy="62" r="9"/>
+              <circle cx="38" cy="100" r="7"/><circle cx="112" cy="100" r="7"/><circle cx="188" cy="100" r="7"/><circle cx="262" cy="100" r="7"/>
+            </g>
+            <text x="150" y="136" fill="#A3E0A6" font-size="12" font-family="LXGW WenKai, serif" text-anchor="middle">深度 ≈ log₂n</text>
+          </svg>
+          <figcaption>理想：每次大约对半切（平衡）</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="paper-note"><b>随机化是标准解法</b>：与其固定取最右，不如随机挑一个元素当基准（或先随机打乱数组）。这样<b>任何固定输入</b>都无法构造出最坏情况——期望深度 O(log n)，期望总代价 O(n log n)。另有"三数取中"（取 lo/mid/hi 的中位数）也很常用。</div>
+    <div class="paper-note"><b>一个坑</b>：数组里全是相同元素时，本课的 Lomuto 分区同样退化为 O(n²)（所有元素都进"大于等于区"）。工程上的解法是<b>三路分区</b>（把等于基准的元素单独归成一路，等于区不再进入递归）。</div>
+  </section>
+
+  <!-- ============ 课时 5 ============ -->
+  <section class="lesson" id="l5">
+    <div class="eyebrow">课时 05 · 落地</div>
+    <h2 class="lesson-title">把理解翻译成代码</h2>
+    <div class="prose">
+      <p>动画里的每一步，都对应下面代码中的一行——左边舞台播放时，这里会同步亮起对应的行。</p>
+    </div>
+    <div class="code-tabs" role="tablist">
+      <button class="code-tab on" data-pane="panePy" role="tab">Python</button>
+      <button class="code-tab" data-pane="paneJava" role="tab">Java</button>
+    </div>
+    <div class="code-body">
+      <div class="code-pane on" id="panePy"></div>
+      <div class="code-pane" id="paneJava"></div>
+    </div>
+    <div class="paper-note"><b>随机化基准只需三行</b>：在 <code>partition</code> 开头把随机位置与 <code>hi</code> 交换即可：<code>import random</code> → <code>r = random.randint(lo, hi)</code> → <code>a[r], a[hi] = a[hi], a[r]</code>，其余一字不改。</div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="hand">粉笔会擦掉，递归树不会。</div>
+  <div style="margin-top:6px">— 一堂可以随时重来的排序课 —</div>
+  <svg class="chalkline-sep" width="180" height="10" viewBox="0 0 180 10" aria-hidden="true"><path d="M4 5 C 40 1, 80 9, 120 4 S 168 3, 176 6" fill="none" stroke="#A8842B" stroke-width="2.5" stroke-linecap="round" opacity=".5"/></svg>
+</footer>
+
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ==================================================================
+ * 工具
+ * ================================================================== */
+const $ = (sel, root) => (root || document).querySelector(sel);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+function h(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => t.classList.remove("show"), 2400);
+}
+
+/* ==================================================================
+ * 核心：快排步骤生成器（Lomuto 分区，快照式）
+ * mode: 'once' 只做第一层分区；'full' 完整递归
+ * 快照字段：items(元素身份数组), lo, hi, depth, i, j, pivotAt,
+ *           placed(已归位位置集合), revealed(已揭示树节点数),
+ *           cmp, swaps, hl(代码行), note
+ * ================================================================== */
+function genQuick(input, mode) {
+  const items = input.map((v, idx) => ({ id: "t" + idx, v }));
+  const nodes = [];      // 递归树节点 {lo, hi, p, depth, v}
+  const steps = [];
+  const placedSet = new Set();
+  let cmp = 0, swaps = 0, maxDepth = 0;
+  const snap = o => steps.push(Object.assign({
+    items: items.slice(), placed: [...placedSet], revealed: nodes.length,
+    cmp, swaps, lo: 0, hi: items.length - 1, depth: 0,
+  }, o));
+
+  function qs(lo, hi, depth) {
+    if (lo > hi) return;
+    maxDepth = Math.max(maxDepth, depth);
+    if (lo === hi) {
+      placedSet.add(lo);
+      snap({ lo, hi, depth, hl: [4, 5], note: `区间 [<span class="k">${lo}</span>] 只剩一个元素 —— <span class="gold">天然归位</span>，递归返回。` });
+      return;
+    }
+    snap({ lo, hi, depth, hl: [6], note: `进入区间 [<span class="k">${lo}</span>, <span class="k">${hi}</span>]（递归深度 ${depth}），准备分区。` });
+    const pivot = items[hi].v;
+    snap({ lo, hi, depth, pivotAt: hi, hl: [11], note: `选最右元素 a[${hi}] = <span class="ko">${pivot}</span> 作为<span class="ko">基准 pivot</span>。目标：比它小的全去左边，大的全去右边。` });
+    let i = lo - 1;
+    for (let j = lo; j < hi; j++) {
+      cmp++;
+      if (items[j].v < pivot) {
+        i++;
+        if (i !== j) {
+          swaps++;
+          const a = items[i].v, b = items[j].v;
+          [items[i], items[j]] = [items[j], items[i]];
+          snap({ lo, hi, depth, i, j, pivotAt: hi, hl: [15, 16], note: `a[${j}] = ${b} &lt; 基准 ✓ → i 前移到 ${i}，<span class="ok">交换</span> a[${i}]↔a[${j}]：${a} ↔ ${b}` });
+        } else {
+          snap({ lo, hi, depth, i, j, pivotAt: hi, hl: [15], note: `a[${j}] = ${items[j].v} &lt; 基准 ✓ → i 前移到 ${i}（i 与 j 重合，不用交换）` });
+        }
+      } else {
+        snap({ lo, hi, depth, i, j, pivotAt: hi, hl: [14], note: `a[${j}] = ${items[j].v} ≥ 基准 ✗ → 留在<span class="bad">大于区</span>，j 继续` });
+      }
+    }
+    const p = i + 1;
+    const pv = items[hi].v, iv = items[p].v;
+    if (p !== hi) swaps++;
+    [items[p], items[hi]] = [items[hi], items[p]];
+    nodes.push({ lo, hi, p, depth, v: pv });
+    placedSet.add(p);
+    snap({ lo, hi, depth, pivotAt: p, hl: [16, 17], note: `分区完成：基准 ${pv} 与 a[${p}]${p === hi ? "（重合，不交换）" : ` 交换（${pv} ↔ ${iv}）`} —— <span class="gold">落在最终位置 ${p}</span>。左边都 ≤ ${pv}，右边都 ≥ ${pv}。` });
+    if (mode === "once") {
+      snap({ lo, hi, depth, pivotAt: p, hl: [17], done: true, note: `本舞台只演示<b>一次</b>分区。左边 [<span class="k">${lo}</span>, <span class="k">${i}</span>]、右边 [<span class="k">${p + 1}</span>, <span class="k">${hi}</span>] 交给递归 —— 见下一课的全景舞台。` });
+      return;
+    }
+    snap({ lo, hi, depth, hl: [7], note: `先递归左半 [<span class="k">${lo}</span>, <span class="k">${p - 1}</span>]……` });
+    qs(lo, p - 1, depth + 1);
+    snap({ lo, hi, depth, hl: [8], note: `左半完成，再递归右半 [<span class="k">${p + 1}</span>, <span class="k">${hi}</span>]……` });
+    qs(p + 1, hi, depth + 1);
+  }
+  qs(0, items.length - 1, 0);
+  snap({ hl: [1], done: true, note: `<span class="gold">排序完成！</span>共 ${cmp} 次比较、${swaps} 次交换，递归深度 ${maxDepth}。` });
+  steps.nodes = nodes;
+  steps.stats = { cmp, swaps, depth: maxDepth };
+  return steps;
+}
+
+/* ==================================================================
+ * 排序舞台渲染器
+ * ================================================================== */
+function createSortStage(rootEl, opts) {
+  opts = opts || {};
+  const root = typeof rootEl === "string" ? $(rootEl) : rootEl;
+  const stage = { root, cur: 0, steps: [], cmpText: "" };
+
+  const scroll = h("div", "board-scroll");
+  const canvas = h("div", "board-canvas");
+  scroll.appendChild(canvas);
+  const band = h("div", "range-band");
+  const layer = h("div", "tiles-layer");
+  layer.appendChild(band);
+  const ptrI = h("span", "ptr ptr-i", "i");
+  const ptrJ = h("span", "ptr ptr-j", "j");
+  layer.append(ptrI, ptrJ);
+  canvas.appendChild(layer);
+
+  const treeLayer = opts.withTree ? h("div", "tree-layer") : null;
+  if (treeLayer) canvas.appendChild(treeLayer);
+
+  const legend = h("div", "legend");
+  legend.innerHTML =
+    `<span class="l-pivot"><i></i>基准 pivot</span>` +
+    `<span class="l-cur"><i></i>j 正在看</span>` +
+    `<span class="l-lt"><i></i>≤ 基准区</span>` +
+    `<span class="l-gt"><i></i>&gt; 基准区</span>` +
+    `<span class="l-placed"><i></i>已归位</span>` +
+    (opts.withTree ? `<span class="l-range"><i></i>当前递归区间</span>` : "");
+
+  const note = h("div", "stage-note");
+  stage.noteEl = note;
+  const body = h("div");
+  body.append(scroll, legend, note);
+  root.appendChild(body);
+
+  const tileById = new Map();
+  const nodeEls = [];
+
+  function build(arr) {
+    stage.arr = arr.slice();
+    stage.steps = genQuick(arr, opts.mode || "full");
+    layer.querySelectorAll(".tile").forEach(t => t.remove());
+    tileById.clear();
+    for (const item of stage.steps[0].items) {
+      const t = h("span", "tile idle", String(item.v));
+      t.style.setProperty("--x", 0);
+      layer.appendChild(t);
+      tileById.set(item.id, t);
+    }
+    if (treeLayer) {
+      treeLayer.innerHTML = "";
+      nodeEls.length = 0;
+      const maxD = Math.max(...stage.steps.nodes.map(n => n.depth), 0);
+      for (let d = 0; d <= maxD; d++) treeLayer.appendChild(h("div", "trow"));
+    }
+    stage.go(0);
+  }
+
+  stage.go = function (k) {
+    k = clamp(k, 0, stage.steps.length - 1);
+    stage.cur = k;
+    const s = stage.steps[k];
+    // 磁贴：位置 = items 下标，值随身份走（滑动动画来自 left 过渡）
+    for (let idx = 0; idx < s.items.length; idx++) {
+      const t = tileById.get(s.items[idx].id);
+      t.style.setProperty("--x", idx);
+      let cls = "tile";
+      if (s.placed.includes(idx)) cls += " placed";
+      else if (idx < s.lo || idx > s.hi) cls += " out";
+      else if (s.pivotAt === idx) cls += " pivot";
+      else if (s.j === idx) cls += " cur";
+      else if (s.i !== undefined && s.i !== null && idx >= s.lo && idx <= s.i) cls += " lt";
+      else if (s.j !== undefined && s.j !== null && idx > (s.i === undefined || s.i === null ? s.lo - 1 : s.i) && idx < s.j) cls += " gt";
+      else cls += " idle";
+      t.className = cls;
+    }
+    // 区间带
+    band.style.setProperty("--lo", s.lo);
+    band.style.setProperty("--hi", s.hi);
+    // 指针
+    const hasIJ = s.i !== undefined && s.i !== null;
+    ptrI.classList.toggle("hide", !hasIJ);
+    ptrJ.classList.toggle("hide", s.j === undefined || s.j === null);
+    if (hasIJ) ptrI.style.setProperty("--p", s.i);
+    if (s.j !== undefined && s.j !== null) ptrJ.style.setProperty("--p", s.j);
+    // 递归树节点
+    if (treeLayer) {
+      for (let q = nodeEls.length; q < s.revealed; q++) {
+        const nd = stage.steps.nodes[q];
+        const rows = treeLayer.children;
+        const el = h("span", "tnode", String(nd.v));
+        el.style.setProperty("--x", nd.p);
+        el.style.top = "2px";
+        rows[nd.depth].appendChild(el);
+        nodeEls.push(el);
+      }
+    }
+    note.innerHTML = s.note;
+    stage.cmpText = `比较 ${s.cmp} · 交换 ${s.swaps} · 深度 ${s.depth}`;
+    if (stage.onHl) stage.onHl(s.hl || []);
+    if (stage.afterRender) stage.afterRender();
+  };
+
+  stage.build = build;
+  return stage;
+}
+
+/* ==================================================================
+ * 播放器（控制条 + 进度）
+ * ================================================================== */
+function attachControls(stage, opts) {
+  const controls = h("div", "controls");
+  const btnReset = h("button", "ctl-btn", "⟲ 重置");
+  const btnPrev = h("button", "ctl-btn", "◀ 上一步");
+  const btnPlay = h("button", "ctl-btn primary", "▶ 播放");
+  const btnNext = h("button", "ctl-btn", "下一步 ▶");
+  const speed = h("div", "speed-box");
+  const speedLbl = h("span", null, "速度");
+  const speedInput = document.createElement("input");
+  speedInput.type = "range"; speedInput.min = "0.5"; speedInput.max = "3"; speedInput.step = "0.25"; speedInput.value = "1";
+  const speedVal = h("span", null, "1×");
+  speed.append(speedLbl, speedInput, speedVal);
+  controls.append(btnReset, btnPrev, btnPlay, btnNext, speed);
+
+  const progress = h("div", "progress");
+  const bar = h("div");
+  progress.appendChild(bar);
+
+  const meta = h("div", "stage-meta");
+  const metaL = h("span");
+  const metaR = h("span");
+  meta.append(metaL, metaR);
+
+  const box = h("div");
+  box.append(controls, progress, meta);
+  stage.root.appendChild(box);
+
+  let timer = null;
+  const baseMs = (opts && opts.baseMs) || 950;
+  function stop() {
+    if (timer) { clearInterval(timer); timer = null; }
+    btnPlay.textContent = "▶ 播放";
+  }
+  function refreshBtns() {
+    btnPrev.disabled = stage.cur <= 0;
+    btnNext.disabled = stage.cur >= stage.steps.length - 1;
+    bar.style.width = (stage.steps.length <= 1 ? 100 : (stage.cur / (stage.steps.length - 1)) * 100) + "%";
+    metaL.textContent = `第 ${stage.cur + 1} / ${stage.steps.length} 步`;
+    metaR.textContent = stage.cmpText || "";
+  }
+  stage.afterRender = refreshBtns;
+  btnReset.addEventListener("click", () => { stop(); stage.go(0); });
+  btnPrev.addEventListener("click", () => { stop(); stage.go(stage.cur - 1); });
+  btnNext.addEventListener("click", () => { stop(); stage.go(stage.cur + 1); });
+  btnPlay.addEventListener("click", () => {
+    if (timer) { stop(); return; }
+    if (stage.cur >= stage.steps.length - 1) stage.go(0);
+    btnPlay.textContent = "⏸ 暂停";
+    timer = setInterval(() => {
+      if (stage.cur >= stage.steps.length - 1) { stop(); return; }
+      stage.go(stage.cur + 1);
+    }, baseMs / parseFloat(speedInput.value));
+  });
+  speedInput.addEventListener("input", () => { speedVal.textContent = parseFloat(speedInput.value) + "×"; });
+  return { stop };
+}
+
+/* ==================================================================
+ * 代码
+ * ================================================================== */
+const PY_CODE = [
+  "def quicksort(a, lo=0, hi=None):",
+  "    if hi is None:",
+  "        hi = len(a) - 1",
+  "    if lo >= hi:              # 区间长度 ≤ 1：天然有序",
+  "        return",
+  "    p = partition(a, lo, hi)  # 基准归位到 p",
+  "    quicksort(a, lo, p - 1)   # 递归左半",
+  "    quicksort(a, p + 1, hi)   # 递归右半",
+  "",
+  "def partition(a, lo, hi):",
+  "    pivot = a[hi]             # 选最右元素做基准",
+  "    i = lo - 1                # i：≤pivot 区的右边界",
+  "    for j in range(lo, hi):   # j：扫描指针",
+  "        if a[j] < pivot:",
+  "            i += 1",
+  "            a[i], a[j] = a[j], a[i]  # 换进 ≤ 区",
+  "    a[i + 1], a[hi] = a[hi], a[i + 1]  # 基准归位",
+  "    return i + 1",
+];
+const JAVA_CODE = [
+  "static void quicksort(int[] a, int lo, int hi) {",
+  "    if (lo >= hi) return;",
+  "    int p = partition(a, lo, hi);",
+  "    quicksort(a, lo, p - 1);",
+  "    quicksort(a, p + 1, hi);",
+  "}",
+  "",
+  "static int partition(int[] a, int lo, int hi) {",
+  "    int pivot = a[hi];",
+  "    int i = lo - 1;",
+  "    for (int j = lo; j < hi; j++) {",
+  "        if (a[j] < pivot) {",
+  "            i++;",
+  "            int t = a[i]; a[i] = a[j]; a[j] = t;",
+  "        }",
+  "    }",
+  "    int t = a[i + 1]; a[i + 1] = a[hi]; a[hi] = t;",
+  "    return i + 1;",
+  "}",
+];
+const PY_KW = /\b(def|return|while|for|if|in|else|elif|and|not|or|range|len|None|True|False)\b/g;
+const JAVA_KW = /\b(public|static|private|int|void|while|for|if|else|return|new|class)\b/g;
+function escapeHtml(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function highlightLine(line, kwRegex) {
+  let s = escapeHtml(line);
+  const cmtIdx = s.indexOf("//");
+  const hashIdx = s.indexOf("#");
+  const idx = kwRegex === JAVA_KW
+    ? (cmtIdx >= 0 ? cmtIdx : -1)
+    : (hashIdx >= 0 ? hashIdx : -1);
+  let codePart = s, cmtPart = "";
+  if (idx > 0) { codePart = s.slice(0, idx); cmtPart = s.slice(idx); }
+  codePart = codePart.replace(kwRegex, '<span class="kw">$1</span>');
+  codePart = codePart.replace(/\b(\d+)\b/g, '<span class="num">$1</span>');
+  return (codePart + (cmtPart ? '<span class="cmt">' + cmtPart + "</span>" : "")) || "&nbsp;";
+}
+function buildCodePane(paneId, lines, kwRegex) {
+  const pane = $("#" + paneId);
+  lines.forEach((line, idx) => {
+    const row = h("div", "cl");
+    row.dataset.l = idx + 1;
+    row.appendChild(h("span", "ln", String(idx + 1)));
+    const lc = h("span", "lc");
+    lc.innerHTML = highlightLine(line, kwRegex);
+    row.appendChild(lc);
+    pane.appendChild(row);
+  });
+}
+function highlightCodeLines(paneId, lineNums) {
+  document.querySelectorAll("#" + paneId + " .cl").forEach(row => {
+    row.classList.toggle("on", lineNums.includes(parseInt(row.dataset.l, 10)));
+  });
+}
+
+/* ==================================================================
+ * 组装整页
+ * ================================================================== */
+const DEFAULT_ARR = [2, 8, 7, 1, 3, 5, 6, 4]; // CLRS 经典
+const PRESETS = [
+  { name: "CLRS 经典", arr: DEFAULT_ARR },
+  { name: "随机 8 个", random: true },
+  { name: "已排序（最坏）", arr: [1, 2, 3, 4, 5, 6, 7, 8] },
+  { name: "逆序", arr: [8, 7, 6, 5, 4, 3, 2, 1] },
+  { name: "全相同", arr: [5, 5, 5, 5, 5, 5, 5, 5] },
+];
+function randomArr() {
+  const out = [];
+  for (let i = 0; i < 8; i++) out.push(1 + Math.floor(Math.random() * 60));
+  return out;
+}
+function parseArr(str) {
+  const parts = (str || "").split(/[\s,，、]+/).filter(Boolean).map(Number);
+  if (!parts.length) return null;
+  if (parts.some(v => !Number.isFinite(v) || v < 0 || v > 99)) return null;
+  if (parts.length < 2 || parts.length > 12) return null;
+  return parts;
+}
+
+function init() {
+  /* hero 自动演示 */
+  const heroStage = createSortStage($("#heroStage"), { mode: "full" });
+  heroStage.build(DEFAULT_ARR);
+  let heroHold = 0;
+  let heroTimer = setInterval(() => {
+    if (heroStage.cur >= heroStage.steps.length - 1) {
+      if (++heroHold >= 2) { heroStage.build(DEFAULT_ARR); heroHold = 0; }
+    } else heroStage.go(heroStage.cur + 1);
+  }, 750);
+
+  /* 课时2 分区舞台 */
+  const partStage = createSortStage("#partStage", { mode: "once" });
+  partStage.onHl = lines => highlightCodeLines("panePy", lines);
+  partStage.build(DEFAULT_ARR);
+  const partCtl = attachControls(partStage, { baseMs: 950 });
+
+  /* 课时3 全景舞台 */
+  const fullStage = createSortStage("#fullStage", { mode: "full", withTree: true });
+  fullStage.onHl = lines => highlightCodeLines("panePy", lines);
+  fullStage.build(DEFAULT_ARR);
+  const fullCtl = attachControls(fullStage, { baseMs: 950 });
+
+  /* 输入与预设（两个舞台同步） */
+  const ioArr = $("#ioArr");
+  ioArr.value = DEFAULT_ARR.join(", ");
+  const presetRow = $("#partPresets");
+  PRESETS.forEach((pr, idx) => {
+    const chip = h("button", "chip" + (idx === 0 ? " on" : ""), pr.name);
+    chip.addEventListener("click", () => {
+      presetRow.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+      chip.classList.add("on");
+      const arr = pr.random ? randomArr() : pr.arr.slice();
+      ioArr.value = arr.join(", ");
+      applyArr(arr);
+    });
+    presetRow.appendChild(chip);
+  });
+  function applyArr(arr) {
+    partCtl.stop(); fullCtl.stop();
+    partStage.build(arr);
+    fullStage.build(arr);
+    updateCompare(arr);
+  }
+  $("#ioApply").addEventListener("click", () => {
+    const arr = parseArr(ioArr.value);
+    if (!arr) { toast("请输入 2–12 个 0–99 的数字，用逗号或空格分隔"); return; }
+    ioArr.value = arr.join(", ");
+    presetRow.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+    applyArr(arr);
+  });
+  ioArr.addEventListener("keydown", e => { if (e.key === "Enter") $("#ioApply").click(); });
+
+  /* 方向键控制全景舞台 */
+  document.addEventListener("keydown", e => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+    if (e.key === "ArrowRight") { fullCtl.stop(); fullStage.go(fullStage.cur + 1); e.preventDefault(); }
+    else if (e.key === "ArrowLeft") { fullCtl.stop(); fullStage.go(fullStage.cur - 1); e.preventDefault(); }
+  });
+
+  /* 课时4 复杂度实测 */
+  function updateCompare(arr) {
+    const cur = genQuick(arr, "full");
+    const sorted = genQuick([...arr].sort((a, b) => a - b), "full");
+    const sh = [...arr];
+    for (let i = sh.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [sh[i], sh[j]] = [sh[j], sh[i]];
+    }
+    const shuffled = genQuick(sh, "full");
+    $("#cmpCurrent").innerHTML = `${cur.stats.cmp} <small>次比较</small>`;
+    $("#cmpSorted").innerHTML = `${sorted.stats.cmp} <small>次比较</small>`;
+    $("#cmpShuffled").innerHTML = `${shuffled.stats.cmp} <small>次比较</small>`;
+  }
+  updateCompare(DEFAULT_ARR);
+
+  /* 课时5 代码 */
+  buildCodePane("panePy", PY_CODE, PY_KW);
+  buildCodePane("paneJava", JAVA_CODE, JAVA_KW);
+  fullStage.go(0);
+  document.querySelectorAll(".code-tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".code-tab").forEach(t => t.classList.remove("on"));
+      document.querySelectorAll(".code-pane").forEach(p => p.classList.remove("on"));
+      tab.classList.add("on");
+      $("#" + tab.dataset.pane).classList.add("on");
+    });
+  });
+
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches && heroTimer) {
+    clearInterval(heroTimer);
+    heroTimer = null;
+  }
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

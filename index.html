@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>算法黑板课 · 课程目录</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.7.0/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F5F4EE;
+  --paper-2: #EDECE3;
+  --ink: #26302A;
+  --ink-dim: #5C675E;
+  --line: #D9D7CC;
+
+  --board: #243830;
+  --board-deep: #1B2B24;
+  --board-edge: #2F4A3D;
+
+  --chalk: #EDF2EA;
+  --chalk-dim: #9FB4A6;
+  --cy: #F5CB5C;
+  --cp: #F49BA4;
+  --cb: #92C7E8;
+  --cg: #A3E0A6;
+  --co: #E8A46B;
+  --cgold: #FFD97A;
+
+  --font-hand: "LXGW WenKai", "Kaiti SC", "KaiTi", "STKaiti", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: var(--font-body);
+  background: var(--paper);
+  background-image: radial-gradient(900px 420px at 85% -10%, rgba(36,56,48,.05), transparent 60%);
+  color: var(--ink);
+  line-height: 1.75;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+}
+::selection { background: var(--cy); color: var(--board-deep); }
+
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; width: 100%; }
+
+/* ---------- 头部 ---------- */
+header.site { padding: 84px 0 26px; text-align: center; }
+.kicker {
+  font-family: var(--font-hand); color: #A8842B; letter-spacing: .28em;
+  font-size: 15px; margin-bottom: 14px;
+}
+h1.site-title {
+  font-family: var(--font-hand); font-weight: 700;
+  font-size: clamp(38px, 6vw, 56px); line-height: 1.15; color: var(--board);
+  position: relative; display: inline-block;
+}
+h1.site-title svg { position: absolute; left: -2%; bottom: -10px; width: 104%; height: 12px; }
+.site-sub { font-size: 16.5px; color: var(--ink-dim); margin-top: 18px; }
+.site-sub strong { color: var(--board); }
+
+/* ---------- 课程卡片 ---------- */
+.courses {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 22px; padding: 30px 0 10px;
+}
+.course-card {
+  display: flex; flex-direction: column;
+  background: #FBFAF4; border: 1px solid var(--line); border-radius: 14px;
+  overflow: hidden; text-decoration: none; color: var(--ink);
+  transition: transform .22s, box-shadow .22s, border-color .22s;
+}
+.course-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(168,132,43,.55);
+  box-shadow: 0 18px 40px -22px rgba(28,43,36,.45);
+}
+.course-card:focus-visible { outline: 3px solid var(--cy); outline-offset: 3px; }
+
+/* 卡片顶部：迷你黑板 */
+.mini-board {
+  background: var(--board);
+  background-image: radial-gradient(600px 200px at 20% -20%, rgba(255,255,255,.05), transparent 60%);
+  border-bottom: 1px solid var(--board-edge);
+  padding: 20px 20px 16px;
+  position: relative; overflow: hidden;
+}
+.mini-board::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .05; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.mini-cap {
+  font-family: var(--font-mono); font-size: 11px; color: var(--chalk-dim);
+  letter-spacing: .12em; margin-bottom: 12px;
+}
+.mtiles { display: flex; gap: 5px; align-items: flex-end; }
+.mtiles .row2 { margin-top: 8px; }
+.mtile {
+  width: 26px; height: 26px; flex: none;
+  display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 600; font-size: 12.5px;
+  color: var(--chalk-dim);
+  border: 1.5px solid rgba(159,180,166,.35); border-radius: 6px;
+}
+.mtile.ok { border-color: var(--cg); color: var(--cg); background: rgba(163,224,166,.08); }
+.mtile.bad { border-color: var(--cp); color: var(--cp); background: rgba(244,155,164,.1); }
+.mtile.cur { border-color: var(--cy); color: var(--cy); background: rgba(245,203,92,.1); }
+.mtile.pv { border-color: var(--co); color: var(--co); background: rgba(232,164,107,.12); }
+.mtile.placed { border-color: var(--cgold); color: var(--board-deep); background: var(--cgold); }
+.shift3 { margin-left: 39px; } /* 模式串右滑 3 格（26+5=31×3 略缩） */
+.ptr-note {
+  font-family: var(--font-mono); font-size: 11px; color: var(--cy); margin-top: 10px;
+}
+.ptr-note b { color: var(--cb); font-weight: 600; }
+.mtree { display: flex; gap: 10px; margin-top: 10px; margin-left: 6px; }
+.mnode {
+  min-width: 24px; height: 24px; padding: 0 5px; display: grid; place-items: center;
+  font-family: var(--font-mono); font-weight: 600; font-size: 11.5px;
+  color: var(--cg); border: 1.5px solid rgba(163,224,166,.6);
+  background: rgba(163,224,166,.08); border-radius: 999px;
+}
+.mnode.dim { color: var(--chalk-dim); border-color: rgba(159,180,166,.4); background: transparent; }
+
+/* 卡片正文 */
+.card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+.card-eyebrow {
+  font-family: var(--font-hand); font-size: 13.5px; letter-spacing: .1em;
+  color: #A8842B; margin-bottom: 6px;
+}
+.card-body h2 {
+  font-family: var(--font-hand); font-size: 25px; font-weight: 700; line-height: 1.3;
+  color: var(--board); margin-bottom: 8px;
+}
+.card-body p { font-size: 14.5px; color: var(--ink-dim); flex: 1; }
+.card-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 16px; }
+.card-meta span {
+  font-size: 12px; color: var(--ink-dim); border: 1px solid var(--line);
+  background: var(--paper); border-radius: 999px; padding: 2px 10px;
+}
+.enter {
+  font-family: var(--font-hand); font-size: 15.5px; font-weight: 700; color: #B58A25;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: gap .2s, color .2s;
+}
+.course-card:hover .enter { gap: 11px; color: #8F6A1C; }
+
+/* 占位卡 */
+.placeholder-card {
+  border: 1.5px dashed rgba(92,103,94,.4); border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 30px; text-align: center; min-height: 220px;
+}
+.placeholder-card .ph-hand { font-family: var(--font-hand); font-size: 21px; color: var(--ink-dim); }
+.placeholder-card .ph-sub { font-size: 13px; color: var(--ink-dim); opacity: .8; }
+.placeholder-card svg { opacity: .5; }
+
+footer.site {
+  margin-top: auto; padding: 56px 0 60px; text-align: center; color: var(--ink-dim); font-size: 13.5px;
+}
+footer.site .hand { font-family: var(--font-hand); font-size: 16px; color: var(--board); }
+.chalkline-sep { display: block; margin: 26px auto 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .course-card, .course-card:hover, .enter, .course-card:hover .enter { transition: none; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="site wrap">
+  <div class="kicker">课程目录 · 交互式算法课</div>
+  <h1 class="site-title">算法黑板课
+    <svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 6 C 30 2, 60 9, 88 5 S 114 4, 118 6" fill="none" stroke="#F5CB5C" stroke-width="3" stroke-linecap="round"/></svg>
+  </h1>
+  <p class="site-sub">每门课都是<strong>单块黑板 + 可以亲手单步执行的动画</strong>。打开即学，无需安装任何东西。</p>
+</header>
+
+<main class="wrap">
+  <div class="courses">
+
+    <!-- KMP -->
+    <a class="course-card" href="kmp-website/index.html">
+      <div class="mini-board">
+        <div class="mini-cap">text / pattern · 失配回退</div>
+        <div class="mtiles">
+          <span class="mtile ok">A</span><span class="mtile ok">B</span><span class="mtile ok">A</span><span class="mtile ok">B</span><span class="mtile bad">D</span><span class="mtile">A</span><span class="mtile">B</span><span class="mtile">A</span><span class="mtile">C</span><span class="mtile">D</span>
+        </div>
+        <div class="mtiles row2">
+          <span class="mtile ok">A</span><span class="mtile ok">B</span><span class="mtile ok">A</span><span class="mtile cur">B</span><span class="mtile">C</span>
+        </div>
+        <div class="ptr-note">失配 → j = next[j−1] = 2，<b>i</b> 不动，模式串右滑</div>
+      </div>
+      <div class="card-body">
+        <div class="card-eyebrow">第 01 课 · 字符串匹配</div>
+        <h2>看懂 KMP</h2>
+        <p>失配时把已经匹配过的信息利用起来。从暴力法的浪费，到最长相等前后缀、next 数组构建、匹配主过程，全程可单步、可比对暴力法的比较次数。</p>
+        <div class="card-meta"><span>6 课时</span><span>≈ 20 分钟</span><span>配套 LeetCode 28</span></div>
+        <span class="enter">进入课程 <svg width="15" height="12" viewBox="0 0 15 12" fill="none" aria-hidden="true"><path d="M1 6h12M9 1.5 13.5 6 9 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </a>
+
+    <!-- 快速排序 -->
+    <a class="course-card" href="quicksort-website/index.html">
+      <div class="mini-board">
+        <div class="mini-cap">partition · 基准归位 · 递归树</div>
+        <div class="mtiles">
+          <span class="mtile ok">2</span><span class="mtile ok">1</span><span class="mtile ok">3</span><span class="mtile placed">4</span><span class="mtile">7</span><span class="mtile pv">5</span><span class="mtile">6</span><span class="mtile">8</span>
+        </div>
+        <div class="mtree">
+          <span class="mnode">4</span><span class="mnode">1</span><span class="mnode dim">?</span><span class="mnode dim">?</span>
+        </div>
+        <div class="ptr-note">基准 4 已落最终位置，左右两段继续分区</div>
+      </div>
+      <div class="card-body">
+        <div class="card-eyebrow">第 02 课 · 排序 · 分治</div>
+        <h2>看懂快速排序</h2>
+        <p>每一趟分区，都有一个元素永远落回它的最终位置。Lomuto 分区动画、随播放生长的"归位树"、最坏 vs 随机化的实测对比。</p>
+        <div class="card-meta"><span>5 课时</span><span>≈ 20 分钟</span><span>配套 LeetCode 912</span></div>
+        <span class="enter">进入课程 <svg width="15" height="12" viewBox="0 0 15 12" fill="none" aria-hidden="true"><path d="M1 6h12M9 1.5 13.5 6 9 10.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </a>
+
+    <!-- 占位 -->
+    <div class="placeholder-card">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+        <rect x="4" y="4" width="12" height="12" rx="3" stroke="#5C675E" stroke-width="2"/>
+        <rect x="18" y="4" width="12" height="12" rx="3" stroke="#5C675E" stroke-width="2" stroke-dasharray="3 3"/>
+        <rect x="4" y="18" width="12" height="12" rx="3" stroke="#5C675E" stroke-width="2" stroke-dasharray="3 3"/>
+        <path d="M24 18v12M18 24h12" stroke="#5C675E" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <div class="ph-hand">下一课，虚位以待</div>
+      <div class="ph-sub">归并排序？二分查找？动态规划？想学哪门，说一声就开课。</div>
+    </div>
+
+  </div>
+</main>
+
+<footer class="site wrap">
+  <div class="hand">粉笔会擦掉，算法不会。</div>
+  <div style="margin-top:6px">— 同一系列课程，同一块黑板 —</div>
+  <svg class="chalkline-sep" width="180" height="10" viewBox="0 0 180 10" aria-hidden="true"><path d="M4 5 C 40 1, 80 9, 120 4 S 168 3, 176 6" fill="none" stroke="#A8842B" stroke-width="2.5" stroke-linecap="round" opacity=".5"/></svg>
+</footer>
+
+</body>
+</html>
