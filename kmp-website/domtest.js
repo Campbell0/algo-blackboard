@@ -81,6 +81,31 @@ setTimeout(() => {
     q("next 舞台代码高亮指向 build_next 区域", onPy.length > 0 && onPy.every(l => l <= 13));
   }
 
+  // next 舞台自定义输入：只改模式串，文本保持全局当前值
+  const textBefore = d.querySelector("#ioText").value; // 连环命中 16 字符
+  d.querySelector("#ioNextPat").value = "ABCD";
+  d.querySelector("#ioNextApply").dispatchEvent(new dom.window.Event("click", { bubbles: true }));
+  q("next 自定义输入生效（4 磁贴）", cnt("#nextStage .tile") === 4);
+  q("next 自定义输入同步主舞台输入框", d.querySelector("#ioPat").value === "ABCD");
+  q("next 自定义输入保留文本", cnt("#matchStage .tile") === textBefore.length + 4);
+  q("next 自定义输入清除了预设高亮", ![...d.querySelectorAll("#matchStage .chip")].some(c => c.classList.contains("on")));
+  {
+    const onPy = [...d.querySelectorAll("#panePy .cl.on")].map(r => +r.dataset.l);
+    q("next 自定义输入后代码高亮仍指向 build_next", onPy.length > 0 && onPy.every(l => l <= 13));
+  }
+
+  // next 舞台预设：点预设应联动全部（回到 连环命中）
+  const nChips = [...d.querySelectorAll("#nextStage .chip")];
+  nChips[1].dispatchEvent(new dom.window.Event("click", { bubbles: true }));
+  q("next 预设联动主舞台（16+4 磁贴）", cnt("#matchStage .tile") === 16 + 4 && cnt("#nextStage .tile") === 4);
+
+  // 第 5 组预设：next 构建中的"回退再命中"（AAACAAAA）
+  nChips[4].dispatchEvent(new dom.window.Event("click", { bubbles: true }));
+  q("回退再命中预设生效（next 舞台 8 磁贴）", cnt("#nextStage .tile") === 8);
+  for (let i = 0; i < 40; i++) nNext.dispatchEvent(new dom.window.Event("click", { bubbles: true }));
+  const vals = [...d.querySelectorAll("#nextStage .val")].map(v => v.textContent).join("");
+  q("回退再命中 next 值正确 [0,1,2,0,1,2,3,3]", vals === "01201233");
+
   // 暴力舞台播放
   const bNext = [...d.querySelectorAll("#bruteStage .ctl-btn")].find(b => b.textContent.includes("下一步"));
   for (let i = 0; i < 6; i++) bNext.dispatchEvent(new dom.window.Event("click", { bubbles: true }));

@@ -477,9 +477,10 @@ footer .hand { font-family: var(--font-hand); font-size: 16px; color: var(--boar
         <li>失配且 <code>j &gt; 0</code>：<code>j = next[j-1]</code>，沿 next 链回退再试（是不是和匹配主过程一模一样？）；</li>
         <li>失配且 <code>j == 0</code>：<code>next[i] = 0</code>。</li>
       </ul>
+      <p>下面这块黑板和课时 4 的主舞台一样支持自定义：换一个模式串，点「应用」就能重新演出整段构建过程，其它舞台（匹配、复杂度、j 轨迹）会同步联动。</p>
     </div>
     <div class="chalkboard">
-      <div class="board-label">黑板二 · next 数组构建动画（黄色指针 i，蓝色指针 j）</div>
+      <div class="board-label">黑板二 · next 数组构建动画（黄色指针 i，蓝色指针 j；可自定义输入）</div>
       <div id="nextStage"></div>
     </div>
     <div class="paper-note"><b>约定说明</b>：本课采用 0 起始、<code>next[0] = 0</code> 的现代约定（即 LeetCode 题解里的"前缀函数"）。老教材常用 <code>next[0] = -1</code>、整体右移一位的版本，两版只差一个偏移，本质相同，课时 6 的代码注释里有对照。</div>
@@ -1232,6 +1233,7 @@ const PRESETS = [
   { name: "连环命中", text: "AABAACAADAABAABA", pat: "AABA" },
   { name: "暴力最坏：全 A", text: "AAAAAAAAAB", pat: "AAAB" },
   { name: "周期串", text: "ABCABCABCABCD", pat: "ABCABCD" },
+  { name: "回退再命中", text: "AAAAACAAAA", pat: "AAACAAAA" },
 ];
 
 function init() {
@@ -1254,10 +1256,48 @@ function init() {
   initExplorer();
 
   /* 课时3 next 构建 */
+  const presetRows = [];
+  function markPreset(idx) { // 所有预设行共享高亮；idx=-1 表示自定义输入，全部取消
+    presetRows.forEach(row => row.querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("on", i === idx)));
+  }
   const nextStage = createNextStage("#nextStage");
   nextStage.onHl = lines => highlightCodeLines("panePy", lines);
   nextStage.build(DEFAULT_PAT);
-  attachControls(nextStage, { baseMs: 950 });
+  const nextCtl = attachControls(nextStage, { baseMs: 950 });
+  // next 数组只依赖模式串，文本沿用全局当前值
+  const nextIo = h("div", "io-row");
+  nextIo.innerHTML = `
+    <div class="io-field"><label>模式串 pattern（≤ 14）</label><input id="ioNextPat" maxlength="14" spellcheck="false" autocomplete="off"></div>
+    <button class="ctl-btn primary" id="ioNextApply">应用并重置</button>`;
+  nextStage.root.appendChild(nextIo);
+  $("#ioNextPat").value = DEFAULT_PAT;
+  const nextPresetRow = h("div", "preset-row");
+  nextPresetRow.appendChild(h("span", "lbl", "预设："));
+  PRESETS.forEach((pr, idx) => {
+    const chip = h("button", "chip" + (idx === 0 ? " on" : ""), pr.name);
+    chip.addEventListener("click", () => {
+      markPreset(idx);
+      $("#ioText").value = pr.text;
+      $("#ioPat").value = pr.pat;
+      $("#ioNextPat").value = pr.pat;
+      apply();
+    });
+    nextPresetRow.appendChild(chip);
+  });
+  nextStage.root.appendChild(nextPresetRow);
+  presetRows.push(nextPresetRow);
+  function applyNextPat() {
+    const pat = sanitize($("#ioNextPat").value);
+    $("#ioNextPat").value = pat;
+    if (pat.length < 1) { toast("模式串至少需要 1 个字符（A-Z、0-9）"); return; }
+    const text = sanitize($("#ioText").value);
+    if (text.length < pat.length) { toast("文本串不能比模式串短"); return; }
+    $("#ioPat").value = pat;   // 同步主舞台输入框，其余交给全局 apply()
+    markPreset(-1);
+    apply();
+  }
+  $("#ioNextApply").addEventListener("click", applyNextPat);
+  $("#ioNextPat").addEventListener("keydown", e => { if (e.key === "Enter") applyNextPat(); });
 
   /* 课时4 主舞台 */
   const match = createMatchStage("#matchStage");
@@ -1278,23 +1318,26 @@ function init() {
   PRESETS.forEach((pr, idx) => {
     const chip = h("button", "chip" + (idx === 0 ? " on" : ""), pr.name);
     chip.addEventListener("click", () => {
-      presetRow.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
-      chip.classList.add("on");
+      markPreset(idx);
       $("#ioText").value = pr.text;
       $("#ioPat").value = pr.pat;
+      $("#ioNextPat").value = pr.pat;
       apply();
     });
     presetRow.appendChild(chip);
   });
   match.root.appendChild(presetRow);
+  presetRows.push(presetRow);
   function apply() {
     const text = sanitize($("#ioText").value);
     const pat = sanitize($("#ioPat").value);
     $("#ioText").value = text;
     $("#ioPat").value = pat;
+    $("#ioNextPat").value = pat;   // next 舞台输入框同步
     if (pat.length < 1) { toast("模式串至少需要 1 个字符（A-Z、0-9）"); return; }
     if (text.length < pat.length) { toast("文本串不能比模式串短"); return; }
     matchCtl.stop();
+    nextCtl.stop();
     match.build(text, pat);
     // 联动刷新课时3/5/1 的输入
     nextStage.build(pat);
@@ -1302,9 +1345,9 @@ function init() {
     drawJChart(text, pat);
     updateCompare(text, pat);
   }
-  $("#ioApply").addEventListener("click", apply);
-  $("#ioText").addEventListener("keydown", e => { if (e.key === "Enter") apply(); });
-  $("#ioPat").addEventListener("keydown", e => { if (e.key === "Enter") apply(); });
+  $("#ioApply").addEventListener("click", () => { markPreset(-1); apply(); });
+  $("#ioText").addEventListener("keydown", e => { if (e.key === "Enter") { markPreset(-1); apply(); } });
+  $("#ioPat").addEventListener("keydown", e => { if (e.key === "Enter") { markPreset(-1); apply(); } });
 
   /* 方向键控制主舞台（输入框聚焦时除外） */
   document.addEventListener("keydown", e => {
